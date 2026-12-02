@@ -61,6 +61,7 @@ public class MainPanel extends JPanel {
 
     public void showConnect() {
         current = CONNECT;
+        SoundManager.stopBgm(); // BGM은 대기실에서만
         cards.show(this, CONNECT);
         connectPanel.focus();
     }
@@ -68,12 +69,14 @@ public class MainPanel extends JPanel {
     public void showLobby() {
         gamePanel.stop();
         current = LOBBY;
+        SoundManager.startBgm(); // 대기실 배경음 (BGM OFF면 안 켜짐)
         cards.show(this, LOBBY);
         lobbyPanel.enter();
     }
 
     public void showGame(long seed) {
         current = GAME;
+        SoundManager.stopBgm(); // 인게임은 원래대로 소리 없음
         cards.show(this, GAME);
         gamePanel.start(seed);
         gamePanel.requestFocusInWindow(); // 안 하면 키 입력이 안 먹힘
@@ -88,6 +91,7 @@ public class MainPanel extends JPanel {
     }
 
     public void shutdown() {
+        SoundManager.stopBgm();
         net.send("/exit");
         net.close();
     }
