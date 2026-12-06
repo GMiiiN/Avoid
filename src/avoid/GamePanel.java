@@ -22,6 +22,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private int tick;
     private int lastSentX = -1, lastSentHp = -1;
 
+    private boolean resultSent; // 결과 전송여부 플래그.
+
     public GamePanel(Game game, MainPanel main, NetClient net) { // 그릴 대상
         this.game = game;
         this.main = main;
@@ -38,6 +40,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         tick = 0;
         lastSentX = -1;
         lastSentHp = -1;
+        resultSent = false;
         timer.start();
     }
 
@@ -62,6 +65,19 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 case "/hp":
                     game.setOpponentHp(Integer.parseInt(arg));
                     break;
+                case "/stop":
+                    if(!resultSent){
+                        timer.stop();
+                        net.send("/result win " + game.getScore()); // 결과 전송
+                        System.out.println("보냄: /result win");
+                        resultSent = true;
+                    }
+                    break;
+                case "/gameover":
+                    timer.stop();
+                    System.out.println("결과 = " + arg);
+                    main.showLobby();
+                    break;
                 default:
             }
         } catch (NumberFormatException ignored) {
@@ -81,6 +97,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         boolean left  = keys[KeyEvent.VK_LEFT]  || keys[KeyEvent.VK_A];
         boolean right = keys[KeyEvent.VK_RIGHT]  || keys[KeyEvent.VK_D];
         game.update(left, right);
+        if (game.isOver() && !resultSent){ // 게임이 끝났고, 아직 플래그를 안보냈으면
+            net.send("/result lose dead " + game.getScore());
+            System.out.println("result 전송완료"); //확인용
+            resultSent = true; // 다음 틱부터는 조건이 false
+        }
         sendState();
         repaint();
     }
@@ -111,11 +132,24 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             keys[code] = true;
         switch(code) { // 한 번만 할 동작
             case KeyEvent.VK_ESCAPE: // 대기실로
-                main.showLobby();
-                break;
-            case KeyEvent.VK_ENTER:
-                if(game.isOver()) main.showLobby();
-                break;
+                int answer = JOptionPane.showConfirmDialog(
+                        this,
+                        "지금 나가면 기권입니다. 나갈까요?",
+                        "게임 포기", //
+                        JOptionPane.YES_NO_OPTION
+                );
+                Arrays.fill(keys, false); // 확인창이 키 떼는 신호를 가져가서 비움.
+
+                if(answer == JOptionPane.YES_OPTION){
+                    if(!resultSent){
+                        net.send("/result lose quit " + game.getScore());
+                        resultSent = true;
+                    }
+                    main.showLobby();
+                }
+                else {
+                    requestFocusInWindow(); // 항복 안하면 다시 이 패널에 포커스.
+                } break;
         }
     }
     @Override

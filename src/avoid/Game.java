@@ -124,12 +124,12 @@ public class Game {
         drawCentered(g, "SCORE : "+score, 60); // 점수
         g.drawString("HP : " + player.getHp(), Main.SCREEN_WIDTH - 150, 60); // 본인 HP
         g.drawString("Rival HP : " + opponentHp, Main.SCREEN_WIDTH - 150, 80); // 상대방 HP
-        if(isOver) { // 목숨 3개를 다 잃으면 끝 (Enter → 대기실)
+        if(isOver) { // 목숨 3개를 다 잃으면 끝
             g.setColor(Color.BLACK);
             g.setFont(new Font("Arial",Font.BOLD,40));
             FontMetrics fm = g.getFontMetrics(); // 40 폰트 기준 치수
             int centerY = (Main.SCREEN_HEIGHT - fm.getHeight()) / 2 + fm.getAscent();
-            drawCentered(g, "Press Enter to restart", centerY);
+            drawCentered(g, "GAME OVER", centerY);
         }
     }
 
