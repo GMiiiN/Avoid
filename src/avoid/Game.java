@@ -28,6 +28,10 @@ public class Game {
     static final int MAX_SPEED = 15;
     static final int SPEED_UP_TICKS = 300;
 
+    // 로비 관련
+    private int mySlot; // 내 자리 번호
+    private String opponentName = "상대"; // 아직 모를 때 보일 기본 값
+
     public Game(){
         reset(TEST_SEED);
     }
@@ -104,8 +108,13 @@ public class Game {
         g.setColor(Color.RED);
         g.setFont(new Font("Arial",Font.BOLD,20));
         drawCentered(g, "SCORE : "+score, 60); // 점수
-        g.drawString("HP : " + player.getHp(), Main.SCREEN_WIDTH - 150, 60); // 본인 HP
-        g.drawString("Rival HP : " + opponentHp, Main.SCREEN_WIDTH - 150, 80); // 상대방 HP
+        g.setFont((new Font("Dialog", Font.BOLD, 26))); // 체력을 그릴 폰트로 전환
+        String mine = "HP : " + hpHeart(player.getHp(), Player.MAX_HP);
+        g.drawString(mine, 30, 60); // 본인 HP
+
+        String rival = opponentName + " HP : " + hpHeart(opponentHp, Player.MAX_HP);
+        int w = g.getFontMetrics().stringWidth(rival);
+        g.drawString(rival, Main.SCREEN_WIDTH - w - 30, 60); // 상대방 HP
         if(isOver) { // 목숨 3개를 다 잃으면 끝
             g.setColor(Color.BLACK);
             g.setFont(new Font("Arial",Font.BOLD,40));
@@ -117,6 +126,7 @@ public class Game {
 
     // ---- 네트워크에서 받은 상대 정보 ----
     public void setMySlot(int slot) {
+        mySlot = slot;
         player.setCharacter(CharacterType.ofSlot(slot));
         opponent.setCharacter(CharacterType.ofSlot(slot == 1 ? 2 : 1));
     }
@@ -158,5 +168,20 @@ public class Game {
     public boolean isOver() {
         // TODO Auto-generated method stub
         return isOver;
+    }
+
+    private String hpHeart(int now, int max){
+        return "\u2665".repeat(now)          // ♥ 남은 체력
+                + "\u2661".repeat(max - now);   // ♡ 잃은 체력
+    }//hp를 하트로 표현
+
+    // users = "A:0,B:1" 형태. 상대 자리의 이름만 꺼내 저장.
+    public void updateOpponentName(String users){
+        String[] entries = users.split(",");
+        int idx = (mySlot == 1) ? 1 : 0; // 내가 1번이면 상대는 [1], 2번이면 [0]
+        if (idx >= entries.length) return;
+        String other = entries[idx].trim();
+        if (other.isEmpty() || other.equals("-")) return;
+        opponentName = other.split(":")[0]; // B:0 에서 B만.
     }
 }
