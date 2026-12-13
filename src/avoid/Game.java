@@ -1,11 +1,6 @@
 package avoid;
-import javax.sound.sampled.AudioInputStream;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.Clip;
-import javax.sound.sampled.UnsupportedAudioFileException;
+
 import java.awt.*;
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.Random;
@@ -28,29 +23,11 @@ public class Game {
     private boolean hasOpponentPos;
     private int opponentHp;
 
-    // 충돌 효과음
-    private Clip hitSound;
 
     public Game(){
-        loadHitSound();
         reset(TEST_SEED);
     }
 
-    private void loadHitSound() { // 효과음 파일을 메모리에 올려 둠 (한 번만)
-        try {
-            AudioInputStream in = AudioSystem.getAudioInputStream(new File("src/sounds/hit.wav"));
-            hitSound = AudioSystem.getClip();
-            hitSound.open(in);
-        } catch (Exception e) {
-            System.out.println("효과음을 못 읽음: " + e.getMessage());
-        }
-    }
-    private void playHitSound(){
-        if (hitSound == null) return;
-        hitSound.stop();
-        hitSound.setFramePosition(0);
-        hitSound.start();
-    }
 
     public void update(boolean left, boolean right){
         if(isOver){
@@ -62,6 +39,7 @@ public class Game {
         cnt++;
         score++;
     }
+
     public void reset(long seed) {	//다시하기 기능
         random = new Random(seed);
         isOver=false;
@@ -96,7 +74,7 @@ public class Game {
             if(!player.isInvincible() && enemy.getBounds().intersects(player.getBounds())){
                 it.remove();
                 player.hit();
-                playHitSound();
+                SoundManager.play(SoundManager.Sfx.HIT);
                 if(player.isDead()){
                     isOver = true;
                 }

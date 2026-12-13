@@ -26,7 +26,7 @@ public class MainPanel extends JPanel {
         add(connectPanel, CONNECT);
         add(lobbyPanel, LOBBY);
         add(gamePanel, GAME);
-
+        SoundManager.preload();
         net.setListener(this::route);
         showConnect();
     }
