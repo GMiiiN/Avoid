@@ -26,7 +26,7 @@ public class MainPanel extends JPanel {
         add(connectPanel, CONNECT);
         add(lobbyPanel, LOBBY);
         add(gamePanel, GAME);
-
+        SoundManager.preload();
         net.setListener(this::route);
         showConnect();
     }
@@ -42,9 +42,12 @@ public class MainPanel extends JPanel {
                 gamePanel.setMySlot(slot);
                 break;
             }
+            case "/users":
+                gamePanel.onUsers(msg); // 게임 화면도 상대 이름을 알게 함.
+                lobbyPanel.onMessage(msg);
+                break;
             case "/chat":
             case "/sys":
-            case "/users":
                 lobbyPanel.onMessage(msg);
                 break;
             case NetClient.DISCONNECTED:

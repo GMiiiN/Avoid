@@ -10,16 +10,18 @@ public class Obstacle {
     int x,y;
     int width=SIZE;
     int height=SIZE;
+    int speed; // 장애물 속도
 
-    public Obstacle(int x, int y) {
-        this.x=x;
-        this.y=y;
+    public Obstacle(int x, int y, int speed) {
+        this.x = x;
+        this.y = y;
+        this.speed = speed;
     }
     public Rectangle getBounds(){
         return new Rectangle(x + HIT_MARGIN, y + HIT_MARGIN,
                 SIZE - HIT_MARGIN * 2, SIZE - HIT_MARGIN * 2);
     }
     public void move() {
-        this.y+=7;	//똥이 떨어지는 속도 조절
+        this.y+=speed;	//똥이 떨어지는 속도 조절
     }
 }

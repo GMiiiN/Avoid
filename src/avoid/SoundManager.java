@@ -10,7 +10,7 @@ import java.util.Map;
 public class SoundManager {
 
     public enum Sfx {
-        CLICK("click.wav"), READY("ready.wav"); // 대기실 효과음만
+        CLICK("click.wav"), READY("ready.wav"), HIT("hit.wav"); //효과음
 
         final String file;
 
@@ -79,5 +79,11 @@ public class SoundManager {
 
     public static synchronized boolean isSfxOn() {
         return sfxOn;
+    }
+
+    public static synchronized void preload(){
+        for(SoundManager.Sfx s : SoundManager.Sfx.values()) {
+            sfx.computeIfAbsent(s, k -> load(k.file));
+        }
     }
 }

@@ -157,4 +157,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         int code = e.getKeyCode();
         if (code < keys.length) keys[code] = false;
     }
+
+    public void onUsers(String msg) {
+        String[] p = msg.split(" ", 2);
+        if (p.length > 1) game.updateOpponentName(p[1].trim());
+    }
 }

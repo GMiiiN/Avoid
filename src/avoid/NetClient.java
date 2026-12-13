@@ -22,9 +22,11 @@ public class NetClient {
     private volatile Listener listener;
     private volatile boolean closed = true;
 
+
     // 서버 접속 후 "/login 이름" 전송, 수신 스레드 시작
     public void connect(String ip, int port, String name) throws IOException {
         socket = new Socket(ip, port);
+        socket.setTcpNoDelay(true);
         dis = new DataInputStream(socket.getInputStream());
         dos = new DataOutputStream(socket.getOutputStream());
         closed = false;

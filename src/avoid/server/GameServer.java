@@ -25,6 +25,7 @@ public class GameServer {
             log("Game Server Running.. port " + port);
             while (true) { // AcceptServer
                 Socket s = serverSocket.accept(); // 접속 대기
+                s.setTcpNoDelay(true); // 서버가 이 클라이언트에게 보내는 메시지를 모으지 않음.
                 log("새로운 접속 " + s.getRemoteSocketAddress());
                 new UserService(s).start(); // 사용자별 스레드
             }
