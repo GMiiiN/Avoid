@@ -30,7 +30,8 @@ public class Game {
 
 
     public void update(boolean left, boolean right){
-        if(isOver){
+        opponent.updateRemote(); // 내가 죽어도 상대는 계속 움직임
+        if(isOver){             // 이후 내 게임은 죽으면 멈춤.
             return;
         }
         enemyAppearProcess();
@@ -118,7 +119,8 @@ public class Game {
     }
 
     public void setOpponentX(int x) {
-        opponent.setRemoteX(x);
+        if (!hasOpponentPos) opponent.snapRemoteX(x);// 처음 한번은 바로 이동.
+        else opponent.setRemoteX(x);
         hasOpponentPos = true;
     }
 

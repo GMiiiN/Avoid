@@ -12,6 +12,7 @@ public class Player {
 
     static final int SIZE = 80;
     private int x, y;
+    private int targetX;
     private final int pWidth = SIZE;
     private final int pHeight = SIZE;
 
@@ -27,6 +28,7 @@ public class Player {
     public void reset(){
         x = (Main.SCREEN_WIDTH - pWidth) / 2;
         y = (Main.SCREEN_HEIGHT - pHeight) - 10;
+        targetX = x;
         hp = MAX_HP;
         invincibleTicks = 0;
     }
@@ -59,12 +61,27 @@ public class Player {
         standImg = type.standImg;
     }
 
-    // 상대 캐릭터: 받은 x좌표로 옮기고, 움직인 방향으로 얼굴을 돌림
+    // 상대 캐릭터: 받은 x는 목표로만 저장. 실제 이동은 updateRemote()가 함.
     public void setRemoteX(int nx){
-        moving = nx != x;
-        if (nx > x) facingRight = true;
-        if (nx < x) facingRight = false;
+        targetX = nx;
+    }
+    // 처음 받은 위치는 미끄러지지 않고 바로 맞춤
+    public void snapRemoteX(int nx){
         x = nx;
+        targetX = nx;
+    }
+
+    public void updateRemote() {
+        int diff = targetX - x; // 상대 캐릭터가 지금 있는 곳에서 가야할 곳까지의 남은 거리.
+        if (diff == 0) {
+            moving = false;
+            return;
+        }
+        int step = (int) Math.round(diff * 0.3); // 남은 거리의 30%씩
+        if (step == 0) step = Integer.signum(diff); // 0으로 잘리면 최소 1px
+        x += step;
+        moving = true;
+        facingRight = diff > 0;
     }
     public Rectangle getBounds(){
         return new Rectangle(x + HIT_LEFT, y + HIT_TOP, HIT_WIDTH, HIT_HEIGHT);
