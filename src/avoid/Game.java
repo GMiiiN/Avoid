@@ -23,6 +23,10 @@ public class Game {
     private boolean hasOpponentPos;
     private int opponentHp;
 
+    // 장애물 관련 속도
+    static final int BASE_SPEED = 7;
+    static final int MAX_SPEED = 15;
+    static final int SPEED_UP_TICKS = 300;
 
     public Game(){
         reset(TEST_SEED);
@@ -55,12 +59,11 @@ public class Game {
     }
     private void enemyAppearProcess() {
         if(cnt%7==0) {
-            enemy=new Obstacle(0, 0);
+            int speed = Math.min(MAX_SPEED, BASE_SPEED + cnt / SPEED_UP_TICKS); // 틱당 장애물 낙하속도 증가.
+            enemy=new Obstacle(0, 0, speed);
             int maxX = Main.SCREEN_WIDTH - enemy.width;
             enemy.x = random.nextInt(maxX + 1);
             enemyList.add(enemy);
-
-
         }
     }
     private void enemyMoveProcess() {
