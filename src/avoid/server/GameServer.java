@@ -145,6 +145,7 @@ public class GameServer {
                         case "/ready":
                             ready(this);
                             break;
+                        case "/emote":
                         case "/pos":
                         case "/hp":
                             WriteOthers(this, args[0] + " " + arg); // 상대에게만 그대로 전달

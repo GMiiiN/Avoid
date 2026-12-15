@@ -5,21 +5,28 @@ import java.awt.*;
 
 // 자리 번호별 캐릭터: 1번(먼저 들어온 사람) = 치이카와, 2번 = 우사기
 public enum CharacterType {
-    WHITE("src/images/chiikawa.png", "src/images/white-in-place.gif"),
-    IVORY("src/images/usagi.png", "src/images/usagi_move.gif");
+    CHIIKAWA("src/images/chiikawa.png", "src/images/white-in-place.gif",
+            "src/images/chiikawa-laugh.png", "src/images/chiikawa-cry-fixed.png"),
+    USAGI("src/images/usagi.png", "src/images/usagi_move.gif",
+            "src/images/usagi-laugh.png", "src/images/usagi-cry.png");
 
     final Image standImg; // 가만히 있을 때
     final Image moveImg;  // 움직일 때 / 대기실
     final String movePath;
+    final Image[] emotes; // 캐릭터별 이모트 그림
 
-    CharacterType(String standPath, String movePath) {
+    CharacterType(String standPath, String movePath, String... emotePaths) {
         this.standImg = new ImageIcon(standPath).getImage();
         this.moveImg = new ImageIcon(movePath).getImage();
         this.movePath = movePath;
+        this.emotes = new Image[emotePaths.length];                    // 추가
+        for (int i = 0; i < emotePaths.length; i++) {                  // 추가
+            emotes[i] = new ImageIcon(emotePaths[i]).getImage();       // 추가
+        }
     }
 
     public static CharacterType ofSlot(int slot) {
-        return slot == 2 ? IVORY : WHITE;
+        return slot == 2 ? USAGI : CHIIKAWA;
     }
 
     // 대기실 자리에 띄울 움직이는 그림
