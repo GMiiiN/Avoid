@@ -32,23 +32,9 @@ public class Game {
     private int mySlot; // 내 자리 번호
     private String opponentName = "상대"; // 아직 모를 때 보일 기본 값
 
+    // ---- 생성·초기화 관련 메서드 ----
     public Game(){
         reset(TEST_SEED);
-    }
-
-
-    public void update(boolean left, boolean right){
-        opponent.updateRemote(); // 내가 죽어도 상대는 계속 움직임
-        player.updateEmote();
-        opponent.updateEmote();
-        if(isOver){             // 이후 내 게임은 죽으면 멈춤.
-            return;
-        }
-        enemyAppearProcess();
-        enemyMoveProcess();
-        player.move(left, right);
-        cnt++;
-        score++;
     }
 
     public void reset(long seed) {	//다시하기 기능
@@ -63,6 +49,22 @@ public class Game {
         opponentHp = Player.MAX_HP;
 
     }
+
+    // ---- 게임 진행 관련 메서드 ----
+    public void update(boolean left, boolean right){
+        opponent.updateRemote(); // 내가 죽어도 상대는 계속 움직임
+        player.updateEmote();
+        opponent.updateEmote();
+        if(isOver){             // 이후 내 게임은 죽으면 멈춤.
+            return;
+        }
+        enemyAppearProcess();
+        enemyMoveProcess();
+        player.move(left, right);
+        cnt++;
+        score++;
+    }
+
     private void enemyAppearProcess() {
         if(cnt%7==0) {
             int speed = Math.min(MAX_SPEED, BASE_SPEED + cnt / SPEED_UP_TICKS); // 틱당 장애물 낙하속도 증가.
@@ -72,6 +74,7 @@ public class Game {
             enemyList.add(enemy);
         }
     }
+
     private void enemyMoveProcess() {
         for(Iterator<Obstacle> it = enemyList.iterator(); it.hasNext();){
             Obstacle enemy = it.next();
@@ -91,6 +94,8 @@ public class Game {
             }
         }
     }
+
+    // ---- 그리기 관련 메서드 ----
     public void gameDraw(Graphics g) { // 화면에 나와 상대방(흐리게) 그림.
         drawOpponent(g);
         player.draw(g);
@@ -99,6 +104,7 @@ public class Game {
         player.drawEmote(g, 30, 80);
         opponent.drawEmote(g, Main.SCREEN_WIDTH - 30 - Player.EMOTE_SIZE, 80);
     }
+
     private void drawOpponent(Graphics g){ // 상대 그리기.
         if(!hasOpponentPos)
             return;
@@ -106,6 +112,13 @@ public class Game {
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f));
         opponent.draw(g2);
         g2.dispose();
+    }
+
+    public void enemyDraw(Graphics g) {
+        for(int i=0;i<enemyList.size();i++) {
+            enemy=enemyList.get(i);
+            g.drawImage(Obstacle.image,enemy.x,enemy.y,enemy.width, enemy.height,null);
+        }
     }
 
     public void infoDraw(Graphics g) {	//점수표와 게임이 끝났을때 안내표
@@ -128,7 +141,17 @@ public class Game {
         }
     }
 
-    // ---- 네트워크에서 받은 상대 정보 ----
+    private void drawCentered(Graphics g, String text, int y) { // 가로 가운데 정렬
+        FontMetrics fm = g.getFontMetrics();
+        g.drawString(text, (Main.SCREEN_WIDTH - fm.stringWidth(text)) / 2, y);
+    }
+
+    private String hpHeart(int now, int max){
+        return "\u2665".repeat(now)          // ♥ 남은 체력
+                + "\u2661".repeat(max - now);   // ♡ 잃은 체력
+    }//hp를 하트로 표현
+
+    // ---- 상대 정보(네트워크) 관련 메서드 ----
     public void setMySlot(int slot) {
         mySlot = slot;
         player.setCharacter(CharacterType.ofSlot(slot));
@@ -141,17 +164,30 @@ public class Game {
         hasOpponentPos = true;
     }
 
-    public boolean showMyEmote(int n){
-        return player.showEmote(n);
-    }
-    public void showOppoEmote(int n){
-        opponent.showEmote(n);
-    }
-
     public void setOpponentHp(int hp) {
         opponentHp = hp;
     }
 
+    // users = "A:0,B:1" 형태. 상대 자리의 이름만 꺼내 저장.
+    public void updateOpponentName(String users){
+        String[] entries = users.split(",");
+        int idx = (mySlot == 1) ? 1 : 0; // 내가 1번이면 상대는 [1], 2번이면 [0]
+        if (idx >= entries.length) return;
+        String other = entries[idx].trim();
+        if (other.isEmpty() || other.equals("-")) return;
+        opponentName = other.split(":")[0]; // B:0 에서 B만.
+    }
+
+    // ---- 이모트 관련 메서드 ----
+    public boolean showMyEmote(int n){
+        return player.showEmote(n);
+    }
+
+    public void showOppoEmote(int n){
+        opponent.showEmote(n);
+    }
+
+    // ---- 상태 조회 관련 메서드 ----
     public int getPlayerX() {
         return player.getX();
     }
@@ -164,35 +200,8 @@ public class Game {
         return score;
     }
 
-    private void drawCentered(Graphics g, String text, int y) { // 가로 가운데 정렬
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString(text, (Main.SCREEN_WIDTH - fm.stringWidth(text)) / 2, y);
-    }
-
-    public void enemyDraw(Graphics g) {
-        for(int i=0;i<enemyList.size();i++) {
-            enemy=enemyList.get(i);
-            g.drawImage(Obstacle.image,enemy.x,enemy.y,enemy.width, enemy.height,null);
-        }
-    }
-
     public boolean isOver() {
         // TODO Auto-generated method stub
         return isOver;
-    }
-
-    private String hpHeart(int now, int max){
-        return "\u2665".repeat(now)          // ♥ 남은 체력
-                + "\u2661".repeat(max - now);   // ♡ 잃은 체력
-    }//hp를 하트로 표현
-
-    // users = "A:0,B:1" 형태. 상대 자리의 이름만 꺼내 저장.
-    public void updateOpponentName(String users){
-        String[] entries = users.split(",");
-        int idx = (mySlot == 1) ? 1 : 0; // 내가 1번이면 상대는 [1], 2번이면 [0]
-        if (idx >= entries.length) return;
-        String other = entries[idx].trim();
-        if (other.isEmpty() || other.equals("-")) return;
-        opponentName = other.split(":")[0]; // B:0 에서 B만.
     }
 }

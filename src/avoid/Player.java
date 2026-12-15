@@ -29,6 +29,7 @@ public class Player {
     int emote = -1;
     int emoteTicks;
 
+    // ---- 초기화·캐릭터 설정 관련 메서드 ----
     public void reset(){
         x = (Main.SCREEN_WIDTH - pWidth) / 2;
         y = (Main.SCREEN_HEIGHT - pHeight) - 10;
@@ -39,6 +40,14 @@ public class Player {
         emoteTicks = 0;
     }
 
+    // 자리 번호에 맞는 캐릭터로 바꾸기 (1번 하얀색, 2번 아이보리)
+    public void setCharacter(CharacterType type){
+        walkImg = type.moveImg;
+        standImg = type.standImg;
+        emotes = type.emotes;
+    }
+
+    // ---- 내 캐릭터 이동·그리기 관련 메서드 ----
     public void move(boolean left, boolean right){
         moving = left != right;
         if (right && !left) facingRight = true;
@@ -61,17 +70,13 @@ public class Player {
         else
             g.drawImage(img, x, y, SIZE, SIZE, null);
     }
-    // 자리 번호에 맞는 캐릭터로 바꾸기 (1번 하얀색, 2번 아이보리)
-    public void setCharacter(CharacterType type){
-        walkImg = type.moveImg;
-        standImg = type.standImg;
-        emotes = type.emotes;
-    }
 
+    // ---- 상대 캐릭터 이동(보간) 관련 메서드 ----
     // 상대 캐릭터: 받은 x는 목표로만 저장. 실제 이동은 updateRemote()가 함.
     public void setRemoteX(int nx){
         targetX = nx;
     }
+
     // 처음 받은 위치는 미끄러지지 않고 바로 맞춤
     public void snapRemoteX(int nx){
         x = nx;
@@ -90,16 +95,29 @@ public class Player {
         moving = true;
         facingRight = diff > 0;
     }
+
+    // ---- 피격·체력 관련 메서드 ----
+    // 피격 범위 판정
     public Rectangle getBounds(){
         return new Rectangle(x + HIT_LEFT, y + HIT_TOP, HIT_WIDTH, HIT_HEIGHT);
     }
-    // 피격 범위 판정
+
     public void hit(){ // 피격
         if(hp > 0){
             hp--;
             invincibleTicks = INVINCIBLE_TICKS;
         }
     }
+
+    public boolean isInvincible(){ //무적판정 틱 / true면 무적, false면 무적 끝
+        return invincibleTicks > 0;
+    }
+
+    public boolean isDead(){ //사망판정
+        return hp <= 0;
+    }
+
+    // ---- 이모트 관련 메서드 ----
     // 이모트 보이기
     public boolean showEmote(int n){
         if (emotes == null) return false; // 종류가 안정해졌을 경우
@@ -109,6 +127,7 @@ public class Player {
         emoteTicks = EMOTE_TICKS;
         return true; // 실제로 띄우면 true, 무시된 경우 false;
     }
+
     // 이모트 업데이트
     public void updateEmote(){
         if (emoteTicks > 0){
@@ -123,12 +142,7 @@ public class Player {
         g.drawImage(emotes[emote], x, y,EMOTE_SIZE, EMOTE_SIZE, null);
     }
 
-    public boolean isInvincible(){ //무적판정 틱 / true면 무적, false면 무적 끝
-        return invincibleTicks > 0;
-    }
-    public boolean isDead(){ //사망판정
-        return hp <= 0;
-    }
+    // ---- getter·setter ----
     public int getHp() {
         return hp;
     }
@@ -136,18 +150,23 @@ public class Player {
     public int getX() {
         return x;
     }
+
     public int getY() {
         return y;
     }
+
     public int getpWidth() {
         return pWidth;
     }
+
     public int getpHeight() {
         return pHeight;
     }
+
     public int getpSpeed() {
         return pSpeed;
     }
+
     public void setpSpeed(int pSpeed) {
         this.pSpeed = pSpeed;
     }

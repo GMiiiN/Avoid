@@ -24,6 +24,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
     private boolean resultSent; // 결과 전송여부 플래그.
 
+    // ---- 생성·시작·정지 관련 메서드 ----
     public GamePanel(Game game, MainPanel main, NetClient net) { // 그릴 대상
         this.game = game;
         this.main = main;
@@ -44,13 +45,45 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         timer.start();
     }
 
-    // 1번 자리 = 하얀 캐릭터, 2번 자리 = 아이보리. 상대는 반대 캐릭터
-    public void setMySlot(int slot) {
-        game.setMySlot(slot);
-    }
-
     public void stop() {
         timer.stop();
+    }
+
+    // ---- 게임 루프·그리기 관련 메서드 ----
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        boolean left  = keys[KeyEvent.VK_LEFT]  || keys[KeyEvent.VK_A];
+        boolean right = keys[KeyEvent.VK_RIGHT]  || keys[KeyEvent.VK_D];
+        game.update(left, right);
+        if (game.isOver() && !resultSent){ // 게임이 끝났고, 아직 플래그를 안보냈으면
+            net.send("/result lose dead " + game.getScore());
+            System.out.println("result 전송완료"); //확인용
+            resultSent = true; // 다음 틱부터는 조건이 false
+        }
+        sendState();
+        repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g){
+        super.paintComponent(g); // 이전 그림 지우기
+        g.drawImage(background, 0, 0, this); // 배경그리기
+        game.gameDraw(g); // 플레이어, 장애물, 점수
+    }
+
+    // ---- 서버와 주고받기 관련 메서드 ----
+    private void sendState() {
+        tick++;
+        int x = game.getPlayerX();
+        if (tick % POS_SEND_INTERVAL == 0 && x != lastSentX) {
+            net.send("/pos " + x);
+            lastSentX = x;
+        }
+        int hp = game.getHp();
+        if (hp != lastSentHp) {
+            net.send("/hp " + hp);
+            lastSentHp = hp;
+        }
     }
 
     // 상대가 보낸 게임 메시지 (MainPanel이 Swing 스레드에서 넘겨줌)
@@ -88,46 +121,17 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         repaint();
     }
 
-    @Override
-    protected void paintComponent(Graphics g){
-        super.paintComponent(g); // 이전 그림 지우기
-        g.drawImage(background, 0, 0, this); // 배경그리기
-        game.gameDraw(g); // 플레이어, 장애물, 점수
+    // 1번 자리 = 하얀 캐릭터, 2번 자리 = 아이보리. 상대는 반대 캐릭터
+    public void setMySlot(int slot) {
+        game.setMySlot(slot);
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        boolean left  = keys[KeyEvent.VK_LEFT]  || keys[KeyEvent.VK_A];
-        boolean right = keys[KeyEvent.VK_RIGHT]  || keys[KeyEvent.VK_D];
-        game.update(left, right);
-        if (game.isOver() && !resultSent){ // 게임이 끝났고, 아직 플래그를 안보냈으면
-            net.send("/result lose dead " + game.getScore());
-            System.out.println("result 전송완료"); //확인용
-            resultSent = true; // 다음 틱부터는 조건이 false
-        }
-        sendState();
-        repaint();
+    public void onUsers(String msg) {
+        String[] p = msg.split(" ", 2);
+        if (p.length > 1) game.updateOpponentName(p[1].trim());
     }
 
-    private void sendState() {
-        tick++;
-        int x = game.getPlayerX();
-        if (tick % POS_SEND_INTERVAL == 0 && x != lastSentX) {
-            net.send("/pos " + x);
-            lastSentX = x;
-        }
-        int hp = game.getHp();
-        if (hp != lastSentHp) {
-            net.send("/hp " + hp);
-            lastSentHp = hp;
-        }
-    }
-
-    @Override
-    public void keyTyped(KeyEvent e) {
-
-    }
-
+    // ---- 키 입력 관련 메서드 ----
     @Override
     public void keyPressed(KeyEvent e) {
         int code = e.getKeyCode();
@@ -161,14 +165,15 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 break;
         }
     }
+
     @Override
     public void keyReleased(KeyEvent e) {
         int code = e.getKeyCode();
         if (code < keys.length) keys[code] = false;
     }
 
-    public void onUsers(String msg) {
-        String[] p = msg.split(" ", 2);
-        if (p.length > 1) game.updateOpponentName(p[1].trim());
+    @Override
+    public void keyTyped(KeyEvent e) {
+
     }
 }
