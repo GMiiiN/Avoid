@@ -30,8 +30,8 @@ public class LobbyPanel extends JPanel {
     private final PillButton btnSfx = new PillButton("효과음 ON", PillButton.Style.TOGGLE);
     private final JLabel lblCount = Ui.label("참가자 0 / 2", Font.BOLD, 16f, Ui.MUTED);
     private final PlayerCard[] cards = {
-            new PlayerCard(1, CharacterType.WHITE.lobbyImage(), Ui.BLUE_SOFT, Ui.BLUE_LINE, Ui.PINK_DARK),
-            new PlayerCard(2, CharacterType.IVORY.lobbyImage(), Ui.IVORY_SOFT, Ui.IVORY_LINE, Ui.IVORY_DARK)
+            new PlayerCard(1, CharacterType.CHIIKAWA.lobbyImage(), Ui.BLUE_SOFT, Ui.BLUE_LINE, Ui.PINK_DARK),
+            new PlayerCard(2, CharacterType.USAGI.lobbyImage(), Ui.IVORY_SOFT, Ui.IVORY_LINE, Ui.IVORY_DARK)
     };
 
     private int mySlot = 0;

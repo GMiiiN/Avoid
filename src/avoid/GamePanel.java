@@ -78,6 +78,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                     System.out.println("결과 = " + arg);
                     main.showLobby();
                     break;
+                case "/emote":
+                    game.showOppoEmote(Integer.parseInt(arg));
+                    break;
                 default:
             }
         } catch (NumberFormatException ignored) {
@@ -150,6 +153,12 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 else {
                     requestFocusInWindow(); // 항복 안하면 다시 이 패널에 포커스.
                 } break;
+            case KeyEvent.VK_1:
+                if (game.showMyEmote(0)) net.send("/emote 0");
+                break;
+            case KeyEvent.VK_2:
+                if (game.showMyEmote(1)) net.send("/emote 1");
+                break;
         }
     }
     @Override

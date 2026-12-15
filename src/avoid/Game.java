@@ -39,6 +39,8 @@ public class Game {
 
     public void update(boolean left, boolean right){
         opponent.updateRemote(); // 내가 죽어도 상대는 계속 움직임
+        player.updateEmote();
+        opponent.updateEmote();
         if(isOver){             // 이후 내 게임은 죽으면 멈춤.
             return;
         }
@@ -94,6 +96,8 @@ public class Game {
         player.draw(g);
         enemyDraw(g);
         infoDraw(g);
+        player.drawEmote(g, 30, 80);
+        opponent.drawEmote(g, Main.SCREEN_WIDTH - 30 - Player.EMOTE_SIZE, 80);
     }
     private void drawOpponent(Graphics g){ // 상대 그리기.
         if(!hasOpponentPos)
@@ -135,6 +139,13 @@ public class Game {
         if (!hasOpponentPos) opponent.snapRemoteX(x);// 처음 한번은 바로 이동.
         else opponent.setRemoteX(x);
         hasOpponentPos = true;
+    }
+
+    public boolean showMyEmote(int n){
+        return player.showEmote(n);
+    }
+    public void showOppoEmote(int n){
+        opponent.showEmote(n);
     }
 
     public void setOpponentHp(int hp) {

@@ -1,12 +1,11 @@
 package avoid;
 
-import javax.swing.*;
 import java.awt.*;
 
 // 플레이어 한명
 public class Player {
-    private Image walkImg = CharacterType.IVORY.moveImg;
-    private Image standImg = CharacterType.IVORY.standImg;
+    private Image walkImg = CharacterType.USAGI.moveImg;
+    private Image standImg = CharacterType.USAGI.standImg;
 
     private boolean moving = false, facingRight = true; // 원본 그림이 왼쪽을 보고 있음.
 
@@ -25,12 +24,19 @@ public class Player {
     private int hp;
     private int invincibleTicks;
 
+    static final int EMOTE_TICKS = 100, EMOTE_SIZE = 80;
+    Image[] emotes;
+    int emote = -1;
+    int emoteTicks;
+
     public void reset(){
         x = (Main.SCREEN_WIDTH - pWidth) / 2;
         y = (Main.SCREEN_HEIGHT - pHeight) - 10;
         targetX = x;
         hp = MAX_HP;
         invincibleTicks = 0;
+        emote = -1;
+        emoteTicks = 0;
     }
 
     public void move(boolean left, boolean right){
@@ -59,6 +65,7 @@ public class Player {
     public void setCharacter(CharacterType type){
         walkImg = type.moveImg;
         standImg = type.standImg;
+        emotes = type.emotes;
     }
 
     // 상대 캐릭터: 받은 x는 목표로만 저장. 실제 이동은 updateRemote()가 함.
@@ -93,6 +100,29 @@ public class Player {
             invincibleTicks = INVINCIBLE_TICKS;
         }
     }
+    // 이모트 보이기
+    public boolean showEmote(int n){
+        if (emotes == null) return false; // 종류가 안정해졌을 경우
+        if (emoteTicks > 0) return false; // 이모트가 보이는 중이면 무시
+        if (n < 0 || n >= emotes.length) return false; // 없는 번호 누르면 무시
+        emote = n;
+        emoteTicks = EMOTE_TICKS;
+        return true; // 실제로 띄우면 true, 무시된 경우 false;
+    }
+    // 이모트 업데이트
+    public void updateEmote(){
+        if (emoteTicks > 0){
+            emoteTicks--;
+            if (emoteTicks == 0) emote = -1;
+        }
+    }
+
+    //이모트 그리기
+    public void drawEmote(Graphics g, int x, int y){
+        if (emote < 0) return;
+        g.drawImage(emotes[emote], x, y,EMOTE_SIZE, EMOTE_SIZE, null);
+    }
+
     public boolean isInvincible(){ //무적판정 틱 / true면 무적, false면 무적 끝
         return invincibleTicks > 0;
     }
