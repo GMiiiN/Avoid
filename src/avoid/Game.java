@@ -7,29 +7,29 @@ import java.util.Random;
 
 // 게임 규칙
 public class Game {
-    // 게임 점수 관련
+    // ---- 게임 진행 관련 변수 ----
     private int cnt;
     private int score;
     private boolean isOver;
-    // 플레이어 및 개체관련.
+
+    // ---- 장애물 관련 변수 ----
+    static final long TEST_SEED = 12345L;
+    static final int BASE_SPEED = 7;
+    static final int MAX_SPEED = 15;
+    static final int SPEED_UP_TICKS = 300;
     private ArrayList<Obstacle> enemyList=new ArrayList<Obstacle>();
-    private Player player = new Player();
     private Obstacle enemy;
     private Random random;
-    static final long TEST_SEED = 12345L;
 
+    // ---- 내 캐릭터 관련 변수 ----
+    private Player player = new Player();
+    private int mySlot; // 내 자리 번호
+
+    // ---- 상대 정보(네트워크) 관련 변수 ----
     // 상대 플레이어 (서버에서 받은 위치·체력만 저장, 화면에는 안 그림)
     private Player opponent = new Player();
     private boolean hasOpponentPos;
     private int opponentHp;
-
-    // 장애물 관련 속도
-    static final int BASE_SPEED = 7;
-    static final int MAX_SPEED = 15;
-    static final int SPEED_UP_TICKS = 300;
-
-    // 로비 관련
-    private int mySlot; // 내 자리 번호
     private String opponentName = "상대"; // 아직 모를 때 보일 기본 값
 
     // ---- 생성·초기화 관련 메서드 ----

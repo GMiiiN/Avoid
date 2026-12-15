@@ -10,19 +10,21 @@ import java.util.Arrays;
 
 // 화면 + 입력 + 시계 + 상대와 주고받기
 public class GamePanel extends JPanel implements ActionListener, KeyListener {
-    private static final int POS_SEND_INTERVAL = 3; // 3틱(60ms)마다 위치 전송
-
+    // ---- 화면·게임 루프 관련 변수 ----
     private Image background = new ImageIcon("src/images/background.jpg").getImage(); // 배경
     private Timer timer = new Timer(20, this);
     private Game game; // 게임 규칙
-    private boolean[] keys = new boolean[256]; //키보드 상태표
-
     private final MainPanel main;
+
+    // ---- 서버와 주고받기 관련 변수 ----
+    private static final int POS_SEND_INTERVAL = 3; // 3틱(60ms)마다 위치 전송
     private final NetClient net;
     private int tick;
     private int lastSentX = -1, lastSentHp = -1;
-
     private boolean resultSent; // 결과 전송여부 플래그.
+
+    // ---- 키 입력 관련 변수 ----
+    private boolean[] keys = new boolean[256]; //키보드 상태표
 
     // ---- 생성·시작·정지 관련 메서드 ----
     public GamePanel(Game game, MainPanel main, NetClient net) { // 그릴 대상
