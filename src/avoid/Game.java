@@ -8,6 +8,7 @@ import java.util.Random;
 // 게임 규칙
 public class Game {
     // ---- 게임 진행 관련 변수 ----
+    static final int TICKS_PER_SECOND = 50; // 20ms 타이머 기준
     private int cnt;
     private int score;
     private boolean isOver;
@@ -121,10 +122,11 @@ public class Game {
         }
     }
 
-    public void infoDraw(Graphics g) {	//점수표와 게임이 끝났을때 안내표
+    public void infoDraw(Graphics g) {	//생존 시간과 게임이 끝났을때 안내표
         g.setColor(Color.RED);
         g.setFont(new Font("Arial",Font.BOLD,20));
-        drawCentered(g, "SCORE : "+score, 60); // 점수
+        double seconds = score / (double) TICKS_PER_SECOND;
+        drawCentered(g, String.format("TIME : %.1fs", seconds), 60);
         g.setFont((new Font("Dialog", Font.BOLD, 26))); // 체력을 그릴 폰트로 전환
         String mine = "HP : " + hpHeart(player.getHp(), Player.MAX_HP);
         g.drawString(mine, 30, 60); // 본인 HP
@@ -201,7 +203,6 @@ public class Game {
     }
 
     public boolean isOver() {
-        // TODO Auto-generated method stub
         return isOver;
     }
 }
