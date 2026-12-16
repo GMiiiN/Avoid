@@ -139,6 +139,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     @Override
     public void keyPressed(KeyEvent e) {
         int code = e.getKeyCode();
+        if (code == KeyEvent.VK_H && keys[code]) return; // 길게 눌러도 한 번만 전환
         if (code < keys.length) // 어떤 키든 기록
             keys[code] = true;
         switch(code) { // 한 번만 할 동작
@@ -161,6 +162,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 else {
                     requestFocusInWindow(); // 항복 안하면 다시 이 패널에 포커스.
                 } break;
+            case KeyEvent.VK_H:
+                game.toggleHitbox();
+                repaint();
+                break;
             case KeyEvent.VK_1:
                 if (game.showMyEmote(0)) net.send("/emote 0");
                 break;

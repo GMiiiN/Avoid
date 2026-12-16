@@ -12,6 +12,7 @@ public class Game {
     private int cnt;
     private int score;
     private boolean isOver;
+    private boolean showHitbox;
 
     // ---- 장애물 관련 변수 ----
     static final long TEST_SEED = 12345L;
@@ -101,9 +102,24 @@ public class Game {
         drawOpponent(g);
         player.draw(g);
         enemyDraw(g);
+        if (showHitbox) drawHitbox(g);
         infoDraw(g);
         player.drawEmote(g, 30, 80);
         opponent.drawEmote(g, Main.SCREEN_WIDTH - 30 - Player.EMOTE_SIZE, 80);
+    }
+
+    public void toggleHitbox() {
+        showHitbox = !showHitbox;
+    }
+
+    private void drawHitbox(Graphics g) {
+        g.setColor(Color.GREEN);
+        Rectangle bounds = player.getBounds();
+        g.drawRect(bounds.x, bounds.y, bounds.width, bounds.height);
+        for (Obstacle obstacle : enemyList) {
+            bounds = obstacle.getBounds();
+            g.drawRect(bounds.x, bounds.y, bounds.width, bounds.height);
+        }
     }
 
     private void drawOpponent(Graphics g){ // 상대 그리기.

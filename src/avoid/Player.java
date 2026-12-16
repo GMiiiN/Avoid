@@ -9,7 +9,7 @@ public class Player {
     private Image standImg = CharacterType.USAGI.standImg;
 
     // ---- 위치·이동 관련 변수 ----
-    static final int SIZE = 80;
+    static final int SIZE = 100;
     private int x, y;
     private final int pWidth = SIZE;
     private final int pHeight = SIZE;
@@ -20,7 +20,7 @@ public class Player {
     private int targetX;
 
     // ---- 피격·체력 관련 변수 ----
-    static final int HIT_LEFT = 20, HIT_TOP = 8, HIT_WIDTH = 40, HIT_HEIGHT = 64;
+    static final int HIT_LEFT = 25, HIT_TOP = 10, HIT_WIDTH = 50, HIT_HEIGHT = 80;
     static final int MAX_HP = 3; // 최대체력
     static final int INVINCIBLE_TICKS = 50;
     private int hp;
