@@ -7,29 +7,31 @@ import java.util.Random;
 
 // 게임 규칙
 public class Game {
-    // 게임 점수 관련
+    // ---- 게임 진행 관련 변수 ----
+    static final int TICKS_PER_SECOND = 50; // 20ms 타이머 기준
     private int cnt;
     private int score;
     private boolean isOver;
-    // 플레이어 및 개체관련.
+    private boolean showHitbox;
+
+    // ---- 장애물 관련 변수 ----
+    static final long TEST_SEED = 12345L;
+    static final int BASE_SPEED = 7;
+    static final int MAX_SPEED = 15;
+    static final int SPEED_UP_TICKS = 300;
     private ArrayList<Obstacle> enemyList=new ArrayList<Obstacle>();
-    private Player player = new Player();
     private Obstacle enemy;
     private Random random;
-    static final long TEST_SEED = 12345L;
 
+    // ---- 내 캐릭터 관련 변수 ----
+    private Player player = new Player();
+    private int mySlot; // 내 자리 번호
+
+    // ---- 상대 정보(네트워크) 관련 변수 ----
     // 상대 플레이어 (서버에서 받은 위치·체력만 저장, 화면에는 안 그림)
     private Player opponent = new Player();
     private boolean hasOpponentPos;
     private int opponentHp;
-
-    // 장애물 관련 속도
-    static final int BASE_SPEED = 7;
-    static final int MAX_SPEED = 15;
-    static final int SPEED_UP_TICKS = 300;
-
-    // 로비 관련
-    private int mySlot; // 내 자리 번호
     private String opponentName = "상대"; // 아직 모를 때 보일 기본 값
 
     // ---- 생성·초기화 관련 메서드 ----
@@ -100,9 +102,24 @@ public class Game {
         drawOpponent(g);
         player.draw(g);
         enemyDraw(g);
+        if (showHitbox) drawHitbox(g);
         infoDraw(g);
         player.drawEmote(g, 30, 80);
         opponent.drawEmote(g, Main.SCREEN_WIDTH - 30 - Player.EMOTE_SIZE, 80);
+    }
+
+    public void toggleHitbox() {
+        showHitbox = !showHitbox;
+    }
+
+    private void drawHitbox(Graphics g) {
+        g.setColor(Color.GREEN);
+        Rectangle bounds = player.getBounds();
+        g.drawRect(bounds.x, bounds.y, bounds.width, bounds.height);
+        for (Obstacle obstacle : enemyList) {
+            bounds = obstacle.getBounds();
+            g.drawRect(bounds.x, bounds.y, bounds.width, bounds.height);
+        }
     }
 
     private void drawOpponent(Graphics g){ // 상대 그리기.
@@ -121,10 +138,11 @@ public class Game {
         }
     }
 
-    public void infoDraw(Graphics g) {	//점수표와 게임이 끝났을때 안내표
+    public void infoDraw(Graphics g) {	//생존 시간과 게임이 끝났을때 안내표
         g.setColor(Color.RED);
         g.setFont(new Font("Arial",Font.BOLD,20));
-        drawCentered(g, "SCORE : "+score, 60); // 점수
+        double seconds = score / (double) TICKS_PER_SECOND;
+        drawCentered(g, String.format("TIME : %.1fs", seconds), 60);
         g.setFont((new Font("Dialog", Font.BOLD, 26))); // 체력을 그릴 폰트로 전환
         String mine = "HP : " + hpHeart(player.getHp(), Player.MAX_HP);
         g.drawString(mine, 30, 60); // 본인 HP
@@ -201,7 +219,6 @@ public class Game {
     }
 
     public boolean isOver() {
-        // TODO Auto-generated method stub
         return isOver;
     }
 }

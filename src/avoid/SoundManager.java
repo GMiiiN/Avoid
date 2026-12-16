@@ -25,6 +25,7 @@ public class SoundManager {
     private static boolean sfxOn = true;
     private static Clip bgm;
     private static final Map<Sfx, Clip> sfx = new EnumMap<>(Sfx.class);
+    private static Clip gameBgm;
 
     private SoundManager() {
     }
@@ -58,6 +59,20 @@ public class SoundManager {
         return bgmOn;
     }
 
+    public static synchronized void inGameBgm() {
+        if (!bgmOn) return;
+        if (gameBgm == null) gameBgm = load("gameBgm.wav");
+        if (gameBgm != null && !gameBgm.isRunning()) {
+            gameBgm.setFramePosition(0); // 판마다 브금 처음부터 틀기.
+            gameBgm.loop(Clip.LOOP_CONTINUOUSLY);
+        }
+    }
+
+    public static synchronized void stopGameBgm() {
+        if (gameBgm != null) gameBgm.stop();
+    }
+
+
     public static synchronized boolean isBgmOn() {
         return bgmOn;
     }
@@ -85,5 +100,6 @@ public class SoundManager {
         for(SoundManager.Sfx s : SoundManager.Sfx.values()) {
             sfx.computeIfAbsent(s, k -> load(k.file));
         }
+        if (gameBgm == null) gameBgm = load("gameBgm.wav");
     }
 }

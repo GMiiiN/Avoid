@@ -4,27 +4,30 @@ import java.awt.*;
 
 // 플레이어 한명
 public class Player {
+    // ---- 캐릭터 그림 관련 변수 ----
     private Image walkImg = CharacterType.USAGI.moveImg;
     private Image standImg = CharacterType.USAGI.standImg;
 
-    private boolean moving = false, facingRight = true; // 원본 그림이 왼쪽을 보고 있음.
-
-    static final int SIZE = 80;
+    // ---- 위치·이동 관련 변수 ----
+    static final int SIZE = 100;
     private int x, y;
-    private int targetX;
     private final int pWidth = SIZE;
     private final int pHeight = SIZE;
-
-    static final int HIT_LEFT = 20, HIT_TOP = 8, HIT_WIDTH = 40, HIT_HEIGHT = 64;
-
     private int pSpeed = 8;
+    private boolean moving = false, facingRight = true; // 원본 그림이 왼쪽을 보고 있음.
 
+    // ---- 상대 캐릭터 이동(보간) 관련 변수 ----
+    private int targetX;
+
+    // ---- 피격·체력 관련 변수 ----
+    static final int HIT_LEFT = 25, HIT_TOP = 10, HIT_WIDTH = 50, HIT_HEIGHT = 80;
     static final int MAX_HP = 3; // 최대체력
     static final int INVINCIBLE_TICKS = 50;
     private int hp;
     private int invincibleTicks;
 
-    static final int EMOTE_TICKS = 100, EMOTE_SIZE = 80;
+    // ---- 이모트 관련 변수 ----
+    static final int EMOTE_TICKS = 100, EMOTE_SIZE = 140;
     Image[] emotes;
     int emote = -1;
     int emoteTicks;
