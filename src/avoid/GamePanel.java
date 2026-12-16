@@ -44,11 +44,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         lastSentX = -1;
         lastSentHp = -1;
         resultSent = false;
+        SoundManager.inGameBgm();
         timer.start();
     }
 
     public void stop() {
         timer.stop();
+        SoundManager.stopGameBgm();
     }
 
     // ---- 게임 루프·그리기 관련 메서드 ----
