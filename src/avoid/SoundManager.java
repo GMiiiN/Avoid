@@ -7,10 +7,30 @@ import java.io.File;
 import java.util.EnumMap;
 import java.util.Map;
 
+// 소리는 전부 여기서: 파일 불러오기, BGM 바꾸기, 효과음, ON/OFF
+// 다른 클래스는 "지금 이 소리" 만 부른다 → playBgm(Bgm.LOBBY), play(Sfx.CLICK)
+// 파일은 src/sounds 의 WAV (javax.sound는 mp3를 못 읽음). 같은 이름의 WAV로 바꾸면 소리가 바뀐다.
 public class SoundManager {
 
+    // ---- 배경음: 화면마다 하나 ----
+    public enum Bgm {
+        LOBBY("bgm.wav", false),     // 대기실: 이어서 재생 (게임 다녀와도 처음부터 다시 안 함)
+        GAME("gameBgm.wav", true),   // 인게임: 판마다 처음부터
+        WIN("winBgm.wav", true),     // 결과 화면 승리
+        LOSE("loseBgm.wav", true);   // 결과 화면 패배
+
+        final String file;
+        final boolean fromStart;
+
+        Bgm(String file, boolean fromStart) {
+            this.file = file;
+            this.fromStart = fromStart;
+        }
+    }
+
+    // ---- 효과음 ----
     public enum Sfx {
-        CLICK("click.wav"), READY("ready.wav"), HIT("hit.wav"); //효과음
+        CLICK("click.wav"), READY("ready.wav"), HIT("hit.wav");
 
         final String file;
 
@@ -23,9 +43,9 @@ public class SoundManager {
 
     private static boolean bgmOn = true;
     private static boolean sfxOn = true;
-    private static Clip bgm;
+    private static Bgm current;                                         // 지금 화면의 BGM (없으면 null)
+    private static final Map<Bgm, Clip> bgms = new EnumMap<>(Bgm.class); // 한 번 불러온 BGM
     private static final Map<Sfx, Clip> sfx = new EnumMap<>(Sfx.class);
-    private static Clip gameBgm;
 
     private SoundManager() {
     }
@@ -42,39 +62,49 @@ public class SoundManager {
     }
 
     // ---- BGM ----
-    public static synchronized void startBgm() {
-        if (!bgmOn) return;
-        if (bgm == null) bgm = load("bgm.wav");
-        if (bgm != null && !bgm.isRunning()) bgm.loop(Clip.LOOP_CONTINUOUSLY);
+    // 화면이 바뀔 때 이것만 부르면 됨: 다른 BGM은 끄고 b만 반복 재생 (BGM OFF면 기억만 해 둠)
+    public static synchronized void playBgm(Bgm b) {
+        if (current != b) {
+            stopClips();
+            current = b;
+            Clip c = clip(b);
+            if (c != null && b.fromStart) c.setFramePosition(0);
+        }
+        if (bgmOn) {
+            Clip c = clip(b);
+            if (c != null && !c.isRunning()) c.loop(Clip.LOOP_CONTINUOUSLY);
+        }
     }
 
+    // BGM 전부 끄기 (접속 화면, 프로그램 종료)
     public static synchronized void stopBgm() {
-        if (bgm != null) bgm.stop();
+        stopClips();
+        current = null;
     }
 
     public static synchronized boolean toggleBgm() {
         bgmOn = !bgmOn;
-        if (bgmOn) startBgm();
-        else stopBgm();
+        if (!bgmOn) stopClips();
+        else if (current != null) playBgm(current); // 다시 켜면 지금 화면의 BGM
         return bgmOn;
     }
-
-    public static synchronized void inGameBgm() {
-        if (!bgmOn) return;
-        if (gameBgm == null) gameBgm = load("gameBgm.wav");
-        if (gameBgm != null && !gameBgm.isRunning()) {
-            gameBgm.setFramePosition(0); // 판마다 브금 처음부터 틀기.
-            gameBgm.loop(Clip.LOOP_CONTINUOUSLY);
-        }
-    }
-
-    public static synchronized void stopGameBgm() {
-        if (gameBgm != null) gameBgm.stop();
-    }
-
 
     public static synchronized boolean isBgmOn() {
         return bgmOn;
+    }
+
+    // 지금 b가 실제로 재생 중인지 (테스트·확인용)
+    public static synchronized boolean isPlaying(Bgm b) {
+        Clip c = bgms.get(b);
+        return c != null && c.isRunning();
+    }
+
+    private static Clip clip(Bgm b) {
+        return bgms.computeIfAbsent(b, k -> load(k.file));
+    }
+
+    private static void stopClips() {
+        for (Clip c : bgms.values()) if (c != null) c.stop();
     }
 
     // ---- 효과음 ----
@@ -96,10 +126,9 @@ public class SoundManager {
         return sfxOn;
     }
 
-    public static synchronized void preload(){
-        for(SoundManager.Sfx s : SoundManager.Sfx.values()) {
-            sfx.computeIfAbsent(s, k -> load(k.file));
-        }
-        if (gameBgm == null) gameBgm = load("gameBgm.wav");
+    // 시작할 때 미리 불러두기: 효과음 전부 + 게임 BGM (게임 시작 순간 끊김 방지)
+    public static synchronized void preload() {
+        for (Sfx s : Sfx.values()) sfx.computeIfAbsent(s, k -> load(k.file));
+        clip(Bgm.GAME);
     }
 }

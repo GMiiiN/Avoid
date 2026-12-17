@@ -15,6 +15,13 @@ public class GameServer {
     private final UserService[] slots = new UserService[MAX_PLAYERS]; // 0 = 1번 자리, 1 = 2번 자리
     private final Random random = new Random();
 
+    private boolean playing = false;
+    private int winner = -1;                                  // 이긴 자리 (-1 = 아직 모름, 먼저 진 사람이 생기면 정해짐)
+    private String winReason = "";                            // 진 사람이 진 이유 (dead / quit / left)
+    private final String[] results = new String[MAX_PLAYERS]; // 자리별 /result 내용
+    private final String[] votes = new String[MAX_PLAYERS];   // 자리별 투표 ("again" / "lobby")
+    static final int STICKER_COUNT = 6;                       // 대기실 채팅 이모트 개수
+
     public static void main(String[] args) throws IOException {
         int port = args.length > 0 ? Integer.parseInt(args[0]) : DEFAULT_PORT;
         new GameServer().run(port);
@@ -55,8 +62,24 @@ public class GameServer {
 
     private synchronized void logout(UserService u) {
         if (u.slot == 0 || slots[u.slot - 1] != u) return;
-        slots[u.slot - 1] = null;
+        int i = u.slot - 1, o = 1 - i;
+        slots[i] = null;
         u.ready = false;
+        UserService other = slots[o];
+        if (playing && results[i] == null) { // 플레이 중에 나감 → 나간 사람 패배
+            results[i] = "lose left -1";
+            if (winner == -1) {
+                winner = o + 1;
+                winReason = "left";
+            }
+            if (other != null && results[o] == null) { // 남은 사람은 혼자 남았으니 바로 결과 화면
+                results[o] = "win -1";
+                other.WriteOne(gameoverMsg());
+            }
+            finishIfDone();
+        }
+        if (other != null && results[i] != null) other.WriteOne("/vote " + (i + 1) + " lobby"); // 다시 하기 불가 표시
+        votes[i] = "lobby";
         WriteAll("/sys [" + u.name + "]님이 퇴장 하였습니다.");
         WriteUsers();
         log(u.name + " 퇴장. 현재 참가자 수 " + count());
@@ -68,12 +91,82 @@ public class GameServer {
         WriteAll("/sys [" + u.name + "] 준비 완료");
         WriteUsers();
         if (count() == MAX_PLAYERS && slots[0].ready && slots[1].ready) {
-            slots[0].ready = false;
-            slots[1].ready = false;
-            long seed = random.nextLong(); // 두 사람이 같은 장애물을 보도록 같은 시드 전달
-            WriteAll("/start " + seed);
-            WriteUsers();
-            log("게임 시작 seed=" + seed);
+            startRound();
+        }
+    }
+
+    // 새 판 시작: 준비·결과·투표를 비우고 같은 시드를 둘에게 보냄
+    private synchronized void startRound() {
+        slots[0].ready = false;
+        slots[1].ready = false;
+        results[0] = results[1] = null;
+        votes[0] = votes[1] = null;
+        winner = -1;
+        winReason = "";
+        playing = true;
+        long seed = random.nextLong(); // 두 사람이 같은 장애물을 보도록 같은 시드 전달
+        WriteAll("/start " + seed);
+        WriteUsers();
+        log("게임 시작 seed=" + seed);
+    }
+
+    // ---- 승패 판정 ----
+    private synchronized void result(UserService u, String arg) {
+        int i = u.slot - 1, o = 1 - i;
+        if (!playing || results[i] != null) return;
+        String[] p = arg.trim().split(" ");
+        if (p.length < 2 || !(p[0].equals("win") || p[0].equals("lose"))) return;
+        results[i] = arg.trim();
+        if (winner == -1) { // 이번 판에서 처음 끝난 사람
+            boolean lose = p[0].equals("lose");
+            winner = lose ? o + 1 : i + 1;
+            winReason = lose ? p[1] : "dead";
+            log(u.name + (lose ? " 탈락 (" + winReason + ")" : " 승리") + ", 점수 " + score(results[i]));
+        }
+        u.WriteOne(gameoverMsg());
+        if ("lobby".equals(votes[o]) || slots[o] == null) u.WriteOne("/vote " + (o + 1) + " lobby"); // 상대는 이미 떠남
+        finishIfDone();
+    }
+
+    private String gameoverMsg() {
+        return "/gameover " + winner + " " + winReason + " " + score(results[0]) + " " + score(results[1]);
+    }
+
+    // 둘 다 끝났으면 판 종료: 최종 점수를 둘에게
+    private synchronized void finishIfDone() {
+        if (!playing) return;
+        for (int k = 0; k < MAX_PLAYERS; k++) if (slots[k] != null && results[k] == null) return; // 아직 플레이 중
+        playing = false;
+        WriteAll("/scores " + score(results[0]) + " " + score(results[1]));
+        log("게임 끝: " + winner + "번 승리 (" + winReason + ") " + score(results[0]) + " / " + score(results[1]));
+    }
+
+    // "lose dead 123" 이나 "win 456" 에서 마지막 숫자(점수)
+    private static int score(String r) {
+        if (r == null) return -1;
+        String[] p = r.trim().split(" ");
+        try {
+            return Integer.parseInt(p[p.length - 1]);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    // ---- 결과 화면 투표 ----
+    private synchronized void vote(UserService u, String choice) {
+        int i = u.slot - 1, o = 1 - i;
+        if (results[i] == null || "lobby".equals(votes[i])) return; // 아직 플레이 중이거나 이미 나감
+        if (!(choice.equals("again") || choice.equals("lobby"))) return;
+        votes[i] = choice;
+        WriteAll("/vote " + u.slot + " " + choice); // 상대 투표 결과 보여주기용
+        if (choice.equals("lobby")) {
+            u.WriteOne("/voteresult lobby");
+            WriteOthers(u, "/sys [" + u.name + "]님이 대기실로 돌아갔어요.");
+            return;
+        }
+        if (!playing && slots[o] != null && "again".equals(votes[o])) {
+            WriteAll("/voteresult again");
+            startRound();
         }
     }
 
@@ -144,6 +237,18 @@ public class GameServer {
                             break;
                         case "/ready":
                             ready(this);
+                            break;
+                        case "/result":
+                            result(this, arg);
+                            break;
+                        case "/vote":
+                            vote(this, arg.trim());
+                            break;
+                        case "/sticker": // 대기실 채팅 이모트: 번호만 받아 이름을 붙여 둘 다에게
+                            try {
+                                int k = Integer.parseInt(arg.trim());
+                                if (k >= 0 && k < STICKER_COUNT) WriteAll("/sticker " + name + " " + k);
+                            } catch (NumberFormatException ignored) { }
                             break;
                         case "/emote":
                         case "/pos":

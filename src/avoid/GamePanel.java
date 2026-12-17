@@ -44,13 +44,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         lastSentX = -1;
         lastSentHp = -1;
         resultSent = false;
-        SoundManager.inGameBgm();
-        timer.start();
+        timer.start(); // 게임 BGM은 MainPanel.showGame에서 SoundManager.playBgm(GAME)
     }
 
     public void stop() {
         timer.stop();
-        SoundManager.stopGameBgm();
     }
 
     // ---- 게임 루프·그리기 관련 메서드 ----
@@ -110,11 +108,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                         resultSent = true;
                     }
                     break;
-                case "/gameover":
-                    timer.stop();
-                    System.out.println("결과 = " + arg);
-                    main.showLobby();
-                    break;
                 case "/emote":
                     game.showOppoEmote(Integer.parseInt(arg));
                     break;
@@ -157,7 +150,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                         net.send("/result lose quit " + game.getScore());
                         resultSent = true;
                     }
-                    main.showLobby();
+                    timer.stop(); // 서버가 승패를 정해 /gameover를 보내면 결과 화면으로 넘어감
                 }
                 else {
                     requestFocusInWindow(); // 항복 안하면 다시 이 패널에 포커스.
