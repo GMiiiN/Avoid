@@ -33,4 +33,19 @@ public enum CharacterType {
     public Image lobbyImage() {
         return new ImageIcon(movePath).getImage();
     }
+
+    // 대기실 채팅에서 쓰는 이모트(스티커) 6개: 0 치이카와 웃음, 1 치이카와 울음, 2 우사기 웃음, 3 우사기 울음,
+    // 4 치이카와 하트, 5 우사기 하트. 서버는 번호만 주고받는다 ("/sticker 번호")
+    private static final Image[] HEARTS = {
+            new ImageIcon("src/images/chiikawa-heart.png").getImage(),
+            new ImageIcon("src/images/usagi-heart.png").getImage()
+    };
+
+    public static Image sticker(int k) {
+        if (k >= 4) return HEARTS[k - 4];
+        CharacterType t = k < 2 ? CHIIKAWA : USAGI;
+        return t.emotes[k % 2];
+    }
+
+    public static final int STICKER_COUNT = 6;
 }

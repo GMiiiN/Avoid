@@ -19,16 +19,20 @@ public class Game {
     static final int BASE_SPEED = 7;
     static final int MAX_SPEED = 15;
     static final int SPEED_UP_TICKS = 300;
+    static final int GOLDEN_RATE = 2; // 100개 기준 황금사과 개수
+    static final int CLOCK_RATE = 3; // 100개 기준 시계 개수
+    static final int FREEZE_TICKS = 125; // 시계: 2.5초 정지.
     private ArrayList<Obstacle> enemyList=new ArrayList<Obstacle>();
     private Obstacle enemy;
     private Random random;
+    private int freezeTicks; // 남은 정지 틱
 
     // ---- 내 캐릭터 관련 변수 ----
     private Player player = new Player();
     private int mySlot; // 내 자리 번호
 
     // ---- 상대 정보(네트워크) 관련 변수 ----
-    // 상대 플레이어 (서버에서 받은 위치·체력만 저장, 화면에는 안 그림)
+    // 상대 플레이어 (서버에서 받은 위치·체력으로 반투명하게 그림)
     private Player opponent = new Player();
     private boolean hasOpponentPos;
     private int opponentHp;
@@ -49,7 +53,7 @@ public class Game {
         opponent.reset();
         hasOpponentPos = false;
         opponentHp = Player.MAX_HP;
-
+        freezeTicks = 0;
     }
 
     // ---- 게임 진행 관련 메서드 ----
@@ -60,19 +64,26 @@ public class Game {
         if(isOver){             // 이후 내 게임은 죽으면 멈춤.
             return;
         }
-        enemyAppearProcess();
-        enemyMoveProcess();
+        if (freezeTicks > 0) {
+            freezeTicks--;           // 정지 중: 새 사과 안 만들고 cnt도 멈춤
+        } else {
+            enemyAppearProcess();
+            cnt++;
+        }
+        enemyMoveProcess();          // 충돌 검사는 정지 중에도 함
         player.move(left, right);
-        cnt++;
         score++;
     }
 
     private void enemyAppearProcess() {
         if(cnt%7==0) {
             int speed = Math.min(MAX_SPEED, BASE_SPEED + cnt / SPEED_UP_TICKS); // 틱당 장애물 낙하속도 증가.
-            enemy=new Obstacle(0, 0, speed);
-            int maxX = Main.SCREEN_WIDTH - enemy.width;
-            enemy.x = random.nextInt(maxX + 1);
+            int x = random.nextInt(Main.SCREEN_WIDTH - Obstacle.SIZE + 1);
+            int roll = random.nextInt(100); // 조건 없이 매번 한 번 뽑아야 두 화면 패턴이 같음.
+            Obstacle.Kind kind = Obstacle.Kind.APPLE;
+            if (roll < GOLDEN_RATE) kind = Obstacle.Kind.GOLDEN_APPLE;
+            else if (roll < GOLDEN_RATE + CLOCK_RATE) kind = Obstacle.Kind.CLOCK;
+            enemy = new Obstacle(x, 0, speed, kind);
             enemyList.add(enemy);
         }
     }
@@ -80,19 +91,31 @@ public class Game {
     private void enemyMoveProcess() {
         for(Iterator<Obstacle> it = enemyList.iterator(); it.hasNext();){
             Obstacle enemy = it.next();
-            enemy.move();
+            if (freezeTicks == 0) enemy.move(); // 정지 중엔 안 떨어짐
 
             if (enemy.y > Main.SCREEN_HEIGHT) {
                 it.remove();
                 continue;
             }
-            if(!player.isInvincible() && enemy.getBounds().intersects(player.getBounds())){
-                it.remove();
-                player.hit();
-                SoundManager.play(SoundManager.Sfx.HIT);
-                if(player.isDead()){
-                    isOver = true;
-                }
+            if (!enemy.getBounds().intersects(player.getBounds())) continue;
+
+            switch (enemy.kind) {
+                case GOLDEN_APPLE: // 무적 중에도 먹어짐
+                    it.remove();
+                    player.healFull();
+                    break;
+                case CLOCK:
+                    it.remove();
+                    freezeTicks = FREEZE_TICKS; // 또 먹으면 다시 2.5초
+                    break;
+                default:
+                    if (player.isInvincible()) break;
+                    it.remove();
+                    player.hit();
+                    SoundManager.play(SoundManager.Sfx.HIT);
+                    if(player.isDead()){
+                        isOver = true;
+                    }
             }
         }
     }
@@ -134,7 +157,7 @@ public class Game {
     public void enemyDraw(Graphics g) {
         for(int i=0;i<enemyList.size();i++) {
             enemy=enemyList.get(i);
-            g.drawImage(Obstacle.image,enemy.x,enemy.y,enemy.width, enemy.height,null);
+            g.drawImage(enemy.getImage(),enemy.x,enemy.y,enemy.width, enemy.height,null);
         }
     }
 

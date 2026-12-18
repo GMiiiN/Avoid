@@ -100,6 +100,10 @@ public class Player {
     }
 
     // ---- 피격·체력 관련 메서드 ----
+    public void healFull() { // 황금사과: 체력 전부 회복
+        hp = MAX_HP;
+    }
+
     // 피격 범위 판정
     public Rectangle getBounds(){
         return new Rectangle(x + HIT_LEFT, y + HIT_TOP, HIT_WIDTH, HIT_HEIGHT);

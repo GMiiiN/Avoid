@@ -71,6 +71,18 @@ public final class Ui {
         return g.getFontMetrics().stringWidth(text) + 24;
     }
 
+    // 그림을 비율 지켜 가운데 맞춰 그림
+    public static void drawFit(Graphics g, Image img, int x, int y, int size, java.awt.image.ImageObserver obs) {
+        int iw = img.getWidth(obs), ih = img.getHeight(obs);
+        if (iw <= 0 || ih <= 0) {
+            g.drawImage(img, x, y, size, size, obs);
+            return;
+        }
+        double s = Math.min(size / (double) iw, size / (double) ih);
+        int w = (int) Math.round(iw * s), h = (int) Math.round(ih * s);
+        g.drawImage(img, x + (size - w) / 2, y + (size - h) / 2, w, h, obs);
+    }
+
     public static void centerText(Graphics2D g, String text, int cx, int baseline) {
         g.drawString(text, cx - g.getFontMetrics().stringWidth(text) / 2, baseline);
     }
@@ -193,6 +205,34 @@ public final class Ui {
                 FontMetrics fm = g.getFontMetrics();
                 g.drawString(getText(), (w - fm.stringWidth(getText())) / 2, (h - fm.getHeight()) / 2 + fm.getAscent());
             }
+            g.dispose();
+        }
+    }
+
+    // 화살표 없는 얇은 스크롤바 (채팅창용)
+    public static class ThinScrollBarUI extends javax.swing.plaf.basic.BasicScrollBarUI {
+        @Override
+        protected JButton createDecreaseButton(int o) { return zero(); }
+
+        @Override
+        protected JButton createIncreaseButton(int o) { return zero(); }
+
+        private static JButton zero() {
+            JButton b = new JButton();
+            b.setPreferredSize(new Dimension(0, 0));
+            return b;
+        }
+
+        @Override
+        protected void paintTrack(Graphics g, JComponent c, Rectangle r) { }
+
+        @Override
+        protected void paintThumb(Graphics g0, JComponent c, Rectangle r) {
+            if (r.isEmpty()) return;
+            Graphics2D g = (Graphics2D) g0.create();
+            smooth(g);
+            g.setColor(isDragging ? PINK : new Color(0xF4C0D1));
+            g.fill(new RoundRectangle2D.Float(r.x + 1, r.y + 2, r.width - 2, r.height - 4, r.width - 2, r.width - 2));
             g.dispose();
         }
     }

@@ -24,6 +24,8 @@ public class LobbyPanel extends JPanel {
     private final JScrollPane chatScroll = new JScrollPane(chat);
     private final RoundTextField txtInput = new RoundTextField("메시지를 입력하세요");
     private final PillButton btnSend = new PillButton("", PillButton.Style.ROUND);
+    private final StickerButton btnSticker = new StickerButton(CharacterType.sticker(0), 34); // 이모트 고르기
+    private final JPopupMenu stickerPopup = new JPopupMenu();
     private final PillButton btnReady = new PillButton("준비하기", PillButton.Style.FILL);
     private final PillButton btnExit = new PillButton("나가기", PillButton.Style.OUTLINE);
     private final PillButton btnBgm = new PillButton("BGM ON", PillButton.Style.TOGGLE);
@@ -46,6 +48,10 @@ public class LobbyPanel extends JPanel {
         add(buildRoom());
 
         btnSend.addActionListener(e -> sendChat());
+        btnSticker.addActionListener(e -> { // 입력칸 위로 이모트 고르는 창 띄우기
+            SoundManager.play(SoundManager.Sfx.CLICK);
+            stickerPopup.show(btnSticker, 0, -stickerPopup.getPreferredSize().height - 8);
+        });
         txtInput.addActionListener(e -> sendChat());
         btnReady.addActionListener(e -> {
             SoundManager.play(SoundManager.Sfx.READY);
@@ -119,12 +125,18 @@ public class LobbyPanel extends JPanel {
         chatScroll.getViewport().setOpaque(false);
         chatScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         chatScroll.getVerticalScrollBar().setUnitIncrement(16);
+        chatScroll.getVerticalScrollBar().setUI(new Ui.ThinScrollBarUI()); // 얇은 분홍 스크롤바
+        chatScroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
+        chatScroll.getVerticalScrollBar().setOpaque(false);
         p.add(chatScroll);
 
-        txtInput.setBounds(20, 542, 362, 48);
+        btnSticker.setBounds(20, 542, 48, 48);
+        txtInput.setBounds(76, 542, 306, 48);
         btnSend.setBounds(398, 542, 48, 48);
+        p.add(btnSticker);
         p.add(txtInput);
         p.add(btnSend);
+        buildStickerPopup();
         return p;
     }
 
@@ -178,6 +190,62 @@ public class LobbyPanel extends JPanel {
         g.fillRect(0, 0, getWidth(), getHeight());
     }
 
+    // 이모트 고르는 작은 창 (누르면 "/sticker 번호" 전송)
+    private void buildStickerPopup() {
+        JPanel grid = new JPanel(new GridLayout(2, 3, 8, 8)); // 6개를 3개씩 두 줄로
+        grid.setBackground(Color.WHITE);
+        grid.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        for (int k = 0; k < CharacterType.STICKER_COUNT; k++) {
+            int n = k;
+            StickerButton b = new StickerButton(CharacterType.sticker(k), 64);
+            b.setPreferredSize(new Dimension(76, 76));
+            b.addActionListener(e -> {
+                stickerPopup.setVisible(false);
+                net.send("/sticker " + n);
+                SoundManager.play(SoundManager.Sfx.CLICK);
+                txtInput.requestFocusInWindow();
+            });
+            grid.add(b);
+        }
+        stickerPopup.setBorder(BorderFactory.createLineBorder(Ui.LINE));
+        stickerPopup.add(grid);
+    }
+
+    // 동그란 회색 바탕 위에 이모트 그림을 올린 버튼
+    private static class StickerButton extends JButton {
+        private final Image img;
+        private final int size;
+        private boolean hover;
+
+        StickerButton(Image img, int size) {
+            this.img = img;
+            this.size = size;
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setOpaque(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseEntered(java.awt.event.MouseEvent e) { hover = true; repaint(); }
+
+                @Override
+                public void mouseExited(java.awt.event.MouseEvent e) { hover = false; repaint(); }
+            });
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = (Graphics2D) g0.create();
+            Ui.smooth(g);
+            int w = getWidth(), h = getHeight();
+            g.setColor(hover ? Ui.PINK_SOFT : new Color(0xF6F3F8));
+            g.fill(new Ellipse2D.Float(0, 0, w - 1, h - 1));
+            Ui.drawFit(g, img, (w - size) / 2, (h - size) / 2, size, this);
+            g.dispose();
+        }
+    }
+
     private void sendChat() {
         String text = txtInput.getText().trim();
         if (!text.isEmpty()) {
@@ -215,6 +283,17 @@ public class LobbyPanel extends JPanel {
                 else chat.addOther(c[0], text);
                 break;
             }
+            case "/sticker": { // "/sticker 이름 번호" → 이모트 그림을 말풍선 대신 띄움
+                String[] c = arg.trim().split(" ");
+                if (c.length < 2) break;
+                try {
+                    int k = Integer.parseInt(c[1]);
+                    if (k < 0 || k >= CharacterType.STICKER_COUNT) break;
+                    if (c[0].equals(myName)) chat.addMineSticker(CharacterType.sticker(k));
+                    else chat.addOtherSticker(c[0], CharacterType.sticker(k));
+                } catch (NumberFormatException ignored) { }
+                break;
+            }
             case "/sys":
                 chat.addSystem(arg);
                 break;
@@ -228,7 +307,11 @@ public class LobbyPanel extends JPanel {
             default:
                 // 대기실에서 필요 없는 게임 메시지(/pos 등)는 무시
         }
-        SwingUtilities.invokeLater(() -> chat.scrollRectToVisible(new Rectangle(0, chat.getHeight() - 1, 1, 1)));
+        SwingUtilities.invokeLater(() -> { // 새 메시지가 보이도록 맨 아래로 (크기를 다시 잰 다음)
+            chatScroll.validate();
+            JScrollBar bar = chatScroll.getVerticalScrollBar();
+            bar.setValue(bar.getMaximum());
+        });
     }
 
     // 자리마다 이름·준비 여부 표시
@@ -336,11 +419,13 @@ public class LobbyPanel extends JPanel {
         private static class Entry {
             final int kind;
             final String name, text;
+            final Image img; // 이모트(스티커)면 그림, 글이면 null
 
-            Entry(int kind, String name, String text) {
+            Entry(int kind, String name, String text, Image img) {
                 this.kind = kind;
                 this.name = name;
                 this.text = text;
+                this.img = img;
             }
         }
 
@@ -350,9 +435,13 @@ public class LobbyPanel extends JPanel {
             setOpaque(false);
         }
 
-        void addSystem(String t) { add(new Entry(SYS, null, t)); }
-        void addOther(String name, String t) { add(new Entry(OTHER, name, t)); }
-        void addMine(String t) { add(new Entry(MINE, null, t)); }
+        private static final int STICKER = 110; // 채팅 속 이모트 크기
+
+        void addSystem(String t) { add(new Entry(SYS, null, t, null)); }
+        void addOther(String name, String t) { add(new Entry(OTHER, name, t, null)); }
+        void addMine(String t) { add(new Entry(MINE, null, t, null)); }
+        void addOtherSticker(String name, Image img) { add(new Entry(OTHER, name, "", img)); }
+        void addMineSticker(Image img) { add(new Entry(MINE, null, "", img)); }
 
         void clear() {
             entries.clear();
@@ -410,6 +499,12 @@ public class LobbyPanel extends JPanel {
                             g.drawString(e.name, 22, y + 12);
                         }
                         y += 20;
+                    }
+                    if (e.img != null) { // 이모트는 말풍선 없이 그림만
+                        int x = mine ? width - 16 - STICKER : 16;
+                        if (g != null) Ui.drawFit(g, e.img, x, y, STICKER, this);
+                        y += STICKER + 14;
+                        continue;
                     }
                     List<String> lines = wrap(e.text, msgM, MAX_BUBBLE);
                     int tw = 0;

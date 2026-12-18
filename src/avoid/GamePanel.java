@@ -44,13 +44,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         lastSentX = -1;
         lastSentHp = -1;
         resultSent = false;
-        SoundManager.inGameBgm();
-        timer.start();
+        timer.start(); // 게임 BGM은 MainPanel.showGame에서 SoundManager.playBgm(GAME)
     }
 
     public void stop() {
         timer.stop();
-        SoundManager.stopGameBgm();
     }
 
     // ---- 게임 루프·그리기 관련 메서드 ----
@@ -61,7 +59,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         game.update(left, right);
         if (game.isOver() && !resultSent){ // 게임이 끝났고, 아직 플래그를 안보냈으면
             net.send("/result lose dead " + game.getScore());
-            System.out.println("result 전송완료"); //확인용
             resultSent = true; // 다음 틱부터는 조건이 false
         }
         sendState();
@@ -101,19 +98,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                     break;
                 case "/hp":
                     game.setOpponentHp(Integer.parseInt(arg));
-                    break;
-                case "/stop":
-                    if(!resultSent){
-                        timer.stop();
-                        net.send("/result win " + game.getScore()); // 결과 전송
-                        System.out.println("보냄: /result win");
-                        resultSent = true;
-                    }
-                    break;
-                case "/gameover":
-                    timer.stop();
-                    System.out.println("결과 = " + arg);
-                    main.showLobby();
                     break;
                 case "/emote":
                     game.showOppoEmote(Integer.parseInt(arg));
@@ -157,7 +141,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                         net.send("/result lose quit " + game.getScore());
                         resultSent = true;
                     }
-                    main.showLobby();
+                    timer.stop(); // 서버가 승패를 정해 /gameover를 보내면 결과 화면으로 넘어감
                 }
                 else {
                     requestFocusInWindow(); // 항복 안하면 다시 이 패널에 포커스.
