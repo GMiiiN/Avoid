@@ -59,7 +59,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         game.update(left, right);
         if (game.isOver() && !resultSent){ // 게임이 끝났고, 아직 플래그를 안보냈으면
             net.send("/result lose dead " + game.getScore());
-            System.out.println("result 전송완료"); //확인용
             resultSent = true; // 다음 틱부터는 조건이 false
         }
         sendState();
@@ -99,14 +98,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                     break;
                 case "/hp":
                     game.setOpponentHp(Integer.parseInt(arg));
-                    break;
-                case "/stop":
-                    if(!resultSent){
-                        timer.stop();
-                        net.send("/result win " + game.getScore()); // 결과 전송
-                        System.out.println("보냄: /result win");
-                        resultSent = true;
-                    }
                     break;
                 case "/emote":
                     game.showOppoEmote(Integer.parseInt(arg));
